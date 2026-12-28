@@ -27,6 +27,7 @@ import {
   encryptVaultEnvelope,
   evaluatePasswordStrength,
   generateRecoveryKey,
+  generateSecurePassword,
   sha256Hex,
 } from "@/lib/crypto";
 import {
@@ -93,6 +94,7 @@ export function VaultWorkspace() {
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [rotatingId, setRotatingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ kind: "ok" | "error"; text: string } | null>(
     null
   );
@@ -500,6 +502,51 @@ export function VaultWorkspace() {
     await persistVault(nextAccounts);
     appendAudit("account.deleted", account.name, "ok", "Removed credential from vault");
     notify(`Deleted ${account.name}`);
+  }
+
+  async function handleRotateAccountPassword(account: VaultAccount) {
+    setRotatingId(account.id);
+    try {
+      const nextPassword = generateSecurePassword({ mode: "random", length: 24 });
+      const res = await fetch("/api/crypto/hash", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: nextPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not hash rotated password");
+      }
+
+      const now = new Date().toISOString();
+      const updated: VaultAccount = {
+        ...account,
+        password: nextPassword,
+        passwordHash: data.hash,
+        passwordFingerprint: data.fingerprint,
+        lastVerifiedAt: null,
+        updatedAt: now,
+      };
+
+      const nextAccounts = accounts.map((a) => (a.id === account.id ? updated : a));
+      setAccounts(nextAccounts);
+      setRevealedIds((prev) => ({ ...prev, [account.id]: true }));
+      await persistVault(nextAccounts);
+      appendAudit(
+        "account.updated",
+        account.name,
+        "ok",
+        "Rotated credential to a fresh 24-character CSPRNG password"
+      );
+      notify(`Rotated password for ${account.name}`);
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : "Failed to rotate account password",
+        "error"
+      );
+    } finally {
+      setRotatingId(null);
+    }
   }
 
   async function handleVerifiedLogin(
@@ -1236,17 +1283,32 @@ export function VaultWorkspace() {
                         {selectedIsReused && (
                           <div
                             role="alert"
-                            className="mt-2.5 flex items-start gap-2 rounded-md border border-warning bg-warning-soft px-3 py-2 text-xs text-warning"
+                            className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning bg-warning-soft px-3 py-2 text-xs text-warning"
                           >
-                            <IconAlertTriangle
-                              size={15}
-                              stroke={1.5}
-                              className="mt-0.5 shrink-0"
-                            />
-                            <span>
-                              This password matches another stored application. Edit this account
-                              and generate a unique credential.
-                            </span>
+                            <div className="flex items-start gap-2">
+                              <IconAlertTriangle
+                                size={15}
+                                stroke={1.5}
+                                className="mt-0.5 shrink-0"
+                              />
+                              <span>
+                                This password matches another stored application. Rotate it to
+                                isolate breach impact.
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={rotatingId === selectedAccount.id}
+                              onClick={() => handleRotateAccountPassword(selectedAccount)}
+                              className="inline-flex min-h-8 items-center gap-1 rounded-xs border border-warning bg-surface px-2.5 text-xs font-semibold text-warning whitespace-nowrap hover:bg-warning-soft disabled:opacity-60"
+                            >
+                              <IconRefresh size={13} stroke={1.5} />
+                              <span>
+                                {rotatingId === selectedAccount.id
+                                  ? "Rotating..."
+                                  : "Rotate Password"}
+                              </span>
+                            </button>
                           </div>
                         )}
                       </div>

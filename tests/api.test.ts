@@ -137,4 +137,29 @@ describe("API integration routes", () => {
     expect(data.checksum).toHaveLength(64);
     expect(data.content).toContain("cloud-storage");
   });
+
+  it("enforces per-IP rate limiting with HTTP 429 and Retry-After header", async () => {
+    const secret = generateTotpSecret();
+    const { code } = await generateTotpCode(secret);
+    let lastStatus = 200;
+    let retryAfter: string | null = null;
+
+    for (let i = 0; i < 42; i++) {
+      const res = await mfaVerifyPost(
+        new Request("http://localhost/api/mfa/verify", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-forwarded-for": "198.51.100.42",
+          },
+          body: JSON.stringify({ secret, code }),
+        })
+      );
+      lastStatus = res.status;
+      retryAfter = res.headers.get("Retry-After");
+    }
+
+    expect(lastStatus).toBe(429);
+    expect(Number(retryAfter)).toBeGreaterThanOrEqual(1);
+  });
 });
