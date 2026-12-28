@@ -485,6 +485,31 @@ export function SecurityRecoveryModal({
 
           {tab === "audit" && (
             <div className="space-y-2">
+              {auditEvents.length > 0 && (
+                <div className="flex justify-end pb-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const json = JSON.stringify(auditEvents, null, 2);
+                      const blob = new Blob([json], {
+                        type: "application/json;charset=utf-8",
+                      });
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement("a");
+                      link.href = url;
+                      link.download = "onepasswordserver-audit-log.json";
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium text-ink whitespace-nowrap hover:bg-surface-subtle"
+                  >
+                    <IconDownload size={14} stroke={1.5} />
+                    <span>Download Audit JSON</span>
+                  </button>
+                </div>
+              )}
               {auditEvents.length === 0 ? (
                 <div className="rounded-md border border-border bg-surface-subtle p-4 text-sm text-ink-muted">
                   No audit events recorded yet.
