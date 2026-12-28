@@ -1,0 +1,126 @@
+/*
+ * Visual Direction: Vault Slate
+ * Palette: Cool slate canvas (#F7F8FA), crisp white surfaces (#FFFFFF), slate ink (#111827),
+ *          muted slate (#525D70), hairline borders (#DDE2EA), Prussian Vault Blue accent (#0F4C81).
+ * Typography: Plus Jakarta Sans (UI/display) + JetBrains Mono (technical values, codes, configs).
+ * Layout: Left-aligned operational master-detail workspace immediately above the fold.
+ * Memorable Principle: Live 30s TOTP gauge + password reuse audit + self-hosted SSO export.
+ */
+
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  --color-canvas: oklch(97.8% 0.004 245);
+  --color-surface: oklch(100% 0 0);
+  --color-surface-subtle: oklch(95.4% 0.006 245);
+  --color-surface-hover: oklch(93.2% 0.008 245);
+
+  --color-ink: oklch(21% 0.015 255);
+  --color-ink-secondary: oklch(36% 0.018 250);
+  --color-ink-muted: oklch(48% 0.016 250);
+
+  --color-border: oklch(89.5% 0.008 245);
+  --color-border-strong: oklch(81% 0.012 245);
+
+  --color-accent: oklch(41% 0.095 245);
+  --color-accent-hover: oklch(34% 0.088 245);
+  --color-accent-soft: oklch(94.5% 0.022 245);
+  --color-accent-ink: oklch(100% 0 0);
+
+  --color-success: oklch(47% 0.095 158);
+  --color-success-soft: oklch(94.5% 0.026 158);
+  --color-warning: oklch(52% 0.115 70);
+  --color-warning-soft: oklch(95.5% 0.032 75);
+  --color-danger: oklch(46% 0.145 27);
+  --color-danger-soft: oklch(95% 0.028 27);
+
+  --color-white: oklch(100% 0 0);
+  --color-black: oklch(14% 0.01 255);
+  --color-transparent: transparent;
+
+  --radius-none: 0px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  --shadow-none: none;
+  --shadow-popover: 0 4px 12px -2px oklch(21% 0.025 245 / 0.08), 0 1px 3px 0 oklch(21% 0.025 245 / 0.06);
+  --shadow-modal: 0 20px 44px -12px oklch(21% 0.03 245 / 0.18), 0 4px 12px -2px oklch(21% 0.03 245 / 0.08);
+
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+:root {
+  --background: var(--color-canvas);
+  --foreground: var(--color-ink);
+  --card: var(--color-surface);
+  --primary: var(--color-accent);
+  --muted: var(--color-surface-subtle);
+  --border: var(--color-border);
+  --ring: var(--color-accent);
+  --destructive: var(--color-danger);
+}
+
+html,
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@keyframes shake-subtle {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-shake {
+  animation: shake-subtle 200ms ease-out;
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-overlay-in {
+  animation: overlay-in 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
